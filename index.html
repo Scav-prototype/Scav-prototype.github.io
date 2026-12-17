@@ -2,308 +2,149 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Interactive Periodic Table</title>
+<title>Interactive Periodic Table with Bohr Models</title>
+
 <style>
-    body {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        display: flex;
-        height: 100vh;
-        background: #f0f0f0;
-    }
+body {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+  background: #f5f5f5;
+}
 
-    #leftPanel {
-        width: 60%;
-        padding: 10px;
-        overflow-y: auto;
-    }
+#table {
+  display: grid;
+  grid-template-columns: repeat(18, 50px);
+  gap: 4px;
+  margin-bottom: 20px;
+}
 
-    #searchBar {
-        margin-bottom: 10px;
-    }
+.element {
+  background: #fff;
+  border: 1px solid #ccc;
+  padding: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
 
-    #searchInput {
-        width: 100%;
-        padding: 10px;
-        font-size: 18px;
-    }
+.element:hover {
+  background: #d0eaff;
+}
 
-    #table {
-        display: grid;
-        grid-template-columns: repeat(18, 50px);
-        gap: 5px;
-    }
+#info-panel {
+  background: #fff;
+  padding: 20px;
+  width: 420px;
+  border: 1px solid #ccc;
+}
 
-    .element {
-        padding: 5px;
-        background: #fff;
-        border: 1px solid #ccc;
-        text-align: center;
-        cursor: pointer;
-        font-size: 14px;
-    }
-
-    #info {
-        width: 40%;
-        padding: 20px;
-        background: #ffffff;
-        border-left: 2px solid #ccc;
-    }
-
-    #bohrCanvas {
-        width: 100%;
-        height: 400px;
-        background: #fafafa;
-        border: 1px solid #ccc;
-    }
+#bohr-canvas {
+  margin-top: 20px;
+  background: #fafafa;
+  border: 1px solid #ccc;
+}
 </style>
-<link rel="icon" href="data:,">
 </head>
 
 <body>
 
-<div id="leftPanel">
-    <div id="searchBar">
-        <input id="searchInput" type="text" placeholder="Search elements...">
-    </div>
-    <div id="table"></div>
-</div>
+<h1>Interactive Periodic Table with Bohr Models</h1>
 
-<div id="info">
-    <h2 id="elementName">Select an element</h2>
-    <canvas id="bohrCanvas" width="400" height="400"></canvas>
+<div id="table"></div>
+
+<div id="info-panel">
+  <h2 id="element-name">Select an element</h2>
+  <p id="element-symbol"></p>
+  <p id="element-number"></p>
+  <p id="element-config"></p>
+  <canvas id="bohr-canvas" width="400" height="400"></canvas>
 </div>
 
 <script>
-   const elements = [
-    {symbol:"H", name:"Hydrogen", number:1, electrons:[1], type:"nonmetal"},
-    {symbol:"He", name:"Helium", number:2, electrons:[2], type:"noble"},
-
-    {symbol:"Li", name:"Lithium", number:3, electrons:[2,1], type:"metal"},
-    {symbol:"Be", name:"Beryllium", number:4, electrons:[2,2], type:"metal"},
-    {symbol:"B", name:"Boron", number:5, electrons:[2,3], type:"metalloid"},
-    {symbol:"C", name:"Carbon", number:6, electrons:[2,4], type:"nonmetal"},
-    {symbol:"N", name:"Nitrogen", number:7, electrons:[2,5], type:"nonmetal"},
-    {symbol:"O", name:"Oxygen", number:8, electrons:[2,6], type:"nonmetal"},
-    {symbol:"F", name:"Fluorine", number:9, electrons:[2,7], type:"halogen"},
-    {symbol:"Ne", name:"Neon", number:10, electrons:[2,8], type:"noble"},
-
-    {symbol:"Na", name:"Sodium", number:11, electrons:[2,8,1], type:"metal"},
-    {symbol:"Mg", name:"Magnesium", number:12, electrons:[2,8,2], type:"metal"},
-    {symbol:"Al", name:"Aluminum", number:13, electrons:[2,8,3], type:"metal"},
-    {symbol:"Si", name:"Silicon", number:14, electrons:[2,8,4], type:"metalloid"},
-    {symbol:"P", name:"Phosphorus", number:15, electrons:[2,8,5], type:"nonmetal"},
-    {symbol:"S", name:"Sulfur", number:16, electrons:[2,8,6], type:"nonmetal"},
-    {symbol:"Cl", name:"Chlorine", number:17, electrons:[2,8,7], type:"halogen"},
-    {symbol:"Ar", name:"Argon", number:18, electrons:[2,8,8], type:"noble"},
-
-    {symbol:"K", name:"Potassium", number:19, electrons:[2,8,8,1], type:"metal"},
-    {symbol:"Ca", name:"Calcium", number:20, electrons:[2,8,8,2], type:"metal"},
-    {symbol:"Sc", name:"Scandium", number:21, electrons:[2,8,9,2], type:"metal"},
-    {symbol:"Ti", name:"Titanium", number:22, electrons:[2,8,10,2], type:"metal"},
-    {symbol:"V", name:"Vanadium", number:23, electrons:[2,8,11,2], type:"metal"},
-    {symbol:"Cr", name:"Chromium", number:24, electrons:[2,8,13,1], type:"metal"},
-    {symbol:"Mn", name:"Manganese", number:25, electrons:[2,8,13,2], type:"metal"},
-    {symbol:"Fe", name:"Iron", number:26, electrons:[2,8,14,2], type:"metal"},
-    {symbol:"Co", name:"Cobalt", number:27, electrons:[2,8,15,2], type:"metal"},
-    {symbol:"Ni", name:"Nickel", number:28, electrons:[2,8,16,2], type:"metal"},
-    {symbol:"Cu", name:"Copper", number:29, electrons:[2,8,18,1], type:"metal"},
-    {symbol:"Zn", name:"Zinc", number:30, electrons:[2,8,18,2], type:"metal"},
-
-    {symbol:"Ga", name:"Gallium", number:31, electrons:[2,8,18,3], type:"metal"},
-    {symbol:"Ge", name:"Germanium", number:32, electrons:[2,8,18,4], type:"metalloid"},
-    {symbol:"As", name:"Arsenic", number:33, electrons:[2,8,18,5], type:"metalloid"},
-    {symbol:"Se", name:"Selenium", number:34, electrons:[2,8,18,6], type:"nonmetal"},
-    {symbol:"Br", name:"Bromine", number:35, electrons:[2,8,18,7], type:"halogen"},
-    {symbol:"Kr", name:"Krypton", number:36, electrons:[2,8,18,8], type:"noble"},
-
-    {symbol:"Rb", name:"Rubidium", number:37, electrons:[2,8,18,8,1], type:"metal"},
-    {symbol:"Sr", name:"Strontium", number:38, electrons:[2,8,18,8,2], type:"metal"},
-    {symbol:"Y", name:"Yttrium", number:39, electrons:[2,8,18,9,2], type:"metal"},
-    {symbol:"Zr", name:"Zirconium", number:40, electrons:[2,8,18,10,2], type:"metal"},
-    {symbol:"Nb", name:"Niobium", number:41, electrons:[2,8,18,12,1], type:"metal"},
-    {symbol:"Mo", name:"Molybdenum", number:42, electrons:[2,8,18,13,1], type:"metal"},
-    {symbol:"Tc", name:"Technetium", number:43, electrons:[2,8,18,13,2], type:"metal"},
-    {symbol:"Ru", name:"Ruthenium", number:44, electrons:[2,8,18,15,1], type:"metal"},
-    {symbol:"Rh", name:"Rhodium", number:45, electrons:[2,8,18,16,1], type:"metal"},
-    {symbol:"Pd", name:"Palladium", number:46, electrons:[2,8,18,18], type:"metal"},
-    {symbol:"Ag", name:"Silver", number:47, electrons:[2,8,18,18,1], type:"metal"},
-    {symbol:"Cd", name:"Cadmium", number:48, electrons:[2,8,18,18,2], type:"metal"},
-
-    {symbol:"In", name:"Indium", number:49, electrons:[2,8,18,18,3], type:"metal"},
-    {symbol:"Sn", name:"Tin", number:50, electrons:[2,8,18,18,4], type:"metal"},
-    {symbol:"Sb", name:"Antimony", number:51, electrons:[2,8,18,18,5], type:"metalloid"},
-    {symbol:"Te", name:"Tellurium", number:52, electrons:[2,8,18,18,6], type:"metalloid"},
-    {symbol:"I", name:"Iodine", number:53, electrons:[2,8,18,18,7], type:"halogen"},
-    {symbol:"Xe", name:"Xenon", number:54, electrons:[2,8,18,18,8], type:"noble"},
-
-    {symbol:"Cs", name:"Cesium", number:55, electrons:[2,8,18,18,8,1], type:"metal"},
-    {symbol:"Ba", name:"Barium", number:56, electrons:[2,8,18,18,8,2], type:"metal"},
-
-    // Lanthanides
-    {symbol:"La", name:"Lanthanum", number:57, electrons:[2,8,18,18,9,2], type:"lanthanide"},
-    {symbol:"Ce", name:"Cerium", number:58, electrons:[2,8,18,19,9,2], type:"lanthanide"},
-    {symbol:"Pr", name:"Praseodymium", number:59, electrons:[2,8,18,21,8,2], type:"lanthanide"},
-    {symbol:"Nd", name:"Neodymium", number:60, electrons:[2,8,18,22,8,2], type:"lanthanide"},
-    {symbol:"Pm", name:"Promethium", number:61, electrons:[2,8,18,23,8,2], type:"lanthanide"},
-    {symbol:"Sm", name:"Samarium", number:62, electrons:[2,8,18,24,8,2], type:"lanthanide"},
-    {symbol:"Eu", name:"Europium", number:63, electrons:[2,8,18,25,8,2], type:"lanthanide"},
-    {symbol:"Gd", name:"Gadolinium", number:64, electrons:[2,8,18,25,9,2], type:"lanthanide"},
-    {symbol:"Tb", name:"Terbium", number:65, electrons:[2,8,18,27,8,2], type:"lanthanide"},
-    {symbol:"Dy", name:"Dysprosium", number:66, electrons:[2,8,18,28,8,2], type:"lanthanide"},
-    {symbol:"Ho", name:"Holmium", number:67, electrons:[2,8,18,29,8,2], type:"lanthanide"},
-    {symbol:"Er", name:"Erbium", number:68, electrons:[2,8,18,30,8,2], type:"lanthanide"},
-    {symbol:"Tm", name:"Thulium", number:69, electrons:[2,8,18,31,8,2], type:"lanthanide"},
-    {symbol:"Yb", name:"Ytterbium", number:70, electrons:[2,8,18,32,8,2], type:"lanthanide"},
-    {symbol:"Lu", name:"Lutetium", number:71, electrons:[2,8,18,32,9,2], type:"lanthanide"},
-
-    // Transition metals continue
-    {symbol:"Hf", name:"Hafnium", number:72, electrons:[2,8,18,32,10,2], type:"metal"},
-    {symbol:"Ta", name:"Tantalum", number:73, electrons:[2,8,18,32,11,2], type:"metal"},
-    {symbol:"W", name:"Tungsten", number:74, electrons:[2,8,18,32,12,2], type:"metal"},
-    {symbol:"Re", name:"Rhenium", number:75, electrons:[2,8,18,32,13,2], type:"metal"},
-    {symbol:"Os", name:"Osmium", number:76, electrons:[2,8,18,32,14,2], type:"metal"},
-    {symbol:"Ir", name:"Iridium", number:77, electrons:[2,8,18,32,15,2], type:"metal"},
-    {symbol:"Pt", name:"Platinum", number:78, electrons:[2,8,18,32,17,1], type:"metal"},
-    {symbol:"Au", name:"Gold", number:79, electrons:[2,8,18,32,18,1], type:"metal"},
-    {symbol:"Hg", name:"Mercury", number:80, electrons:[2,8,18,32,18,2], type:"metal"},
-
-    {symbol:"Tl", name:"Thallium", number:81, electrons:[2,8,18,32,18,3], type:"metal"},
-    {symbol:"Pb", name:"Lead", number:82, electrons:[2,8,18,32,18,4], type:"metal"},
-    {symbol:"Bi", name:"Bismuth", number:83, electrons:[2,8,18,32,18,5], type:"metal"},
-    {symbol:"Po", name:"Polonium", number:84, electrons:[2,8,18,32,18,6], type:"metalloid"},
-    {symbol:"At", name:"Astatine", number:85, electrons:[2,8,18,32,18,7], type:"halogen"},
-    {symbol:"Rn", name:"Radon", number:86, electrons:[2,8,18,32,18,8], type:"noble"},
-
-    {symbol:"Fr", name:"Francium", number:87, electrons:[2,8,18,32,18,8,1], type:"metal"},
-    {symbol:"Ra", name:"Radium", number:88, electrons:[2,8,18,32,18,8,2], type:"metal"},
-
-    // Actinides
-    {symbol:"Ac", name:"Actinium", number:89, electrons:[2,8,18,32,18,9,2], type:"actinide"},
-    {symbol:"Th", name:"Thorium", number:90, electrons:[2,8,18,32,18,10,2], type:"actinide"},
-    {symbol:"Pa", name:"Protactinium", number:91, electrons:[2,8,18,32,20,9,2], type:"actinide"},
-    {symbol:"U", name:"Uranium", number:92, electrons:[2,8,18,32,21,9,2], type:"actinide"},
-    {symbol:"Np", name:"Neptunium", number:93, electrons:[2,8,18,32,22,9,2], type:"actinide"},
-    {symbol:"Pu", name:"Plutonium", number:94, electrons:[2,8,18,32,24,8,2], type:"actinide"},
-    {symbol:"Am", name:"Americium", number:95, electrons:[2,8,18,32,25,8,2], type:"actinide"},
-    {symbol:"Cm", name:"Curium", number:96, electrons:[2,8,18,32,25,9,2], type:"actinide"},
-    {symbol:"Bk", name:"Berkelium", number:97, electrons:[2,8,18,32,27,8,2], type:"actinide"},
-    {symbol:"Cf", name:"Californium", number:98, electrons:[2,8,18,32,28,8,2], type:"actinide"},
-    {symbol:"Es", name:"Einsteinium", number:99, electrons:[2,8,18,32,29,8,2], type:"actinide"},
-    {symbol:"Fm", name:"Fermium", number:100, electrons:[2,8,18,32,30,8,2], type:"actinide"},
-    {symbol:"Md", name:"Mendelevium", number:101, electrons:[2,8,18,32,31,8,2], type:"actinide"},
-    {symbol:"No", name:"Nobelium", number:102, electrons:[2,8,18,32,32,8,2], type:"actinide"},
-    {symbol:"Lr", name:"Lawrencium", number:103, electrons:[2,8,18,32,32,9,2], type:"actinide"},
-
-    {symbol:"Rf", name:"Rutherfordium", number:104, electrons:[2,8,18,32,32,10,2], type:"metal"},
-    {symbol:"Db", name:"Dubnium", number:105, electrons:[2,8,18,32,32,11,2], type:"metal"},
-    {symbol:"Sg", name:"Seaborgium", number:106, electrons:[2,8,18,32,32,12,2], type:"metal"},
-    {symbol:"Bh", name:"Bohrium", number:107, electrons:[2,8,18,32,32,13,2], type:"metal"},
-    {symbol:"Hs", name:"Hassium", number:108, electrons:[2,8,18,32,32,14,2], type:"metal"},
-    {symbol:"Mt", name:"Meitnerium", number:109, electrons:[2,8,18,32,32,15,2], type:"metal"},
-    {symbol:"Ds", name:"Darmstadtium", number:110, electrons:[2,8,18,32,32,17,1], type:"metal"},
-    {symbol:"Rg", name:"Roentgenium", number:111, electrons:[2,8,18,32,32,18,1], type:"metal"},
-    {symbol:"Cn", name:"Copernicium", number:112, electrons:[2,8,18,32,32,18,2], type:"metal"},
-
-    {symbol:"Nh", name:"Nihonium", number:113, electrons:[2,8,18,32,32,18,3], type:"metal"},
-    {symbol:"Fl", name:"Flerovium", number:114, electrons:[2,8,18,32,32,18,4], type:"metal"},
-    {symbol:"Mc", name:"Moscovium", number:115, electrons:[2,8,18,32,32,18,5], type:"metal"},
-    {symbol:"Lv", name:"Livermorium", number:116, electrons:[2,8,18,32,32,18,6], type:"metal"},
-    {symbol:"Ts", name:"Tennessine", number:117, electrons:[2,8,18,32,32,18,7], type:"halogen"},
-    {symbol:"Og", name:"Oganesson", number:118, electrons:[2,8,18,32,32,18,8], type:"noble"}
+// --- Element data (first 20 elements for demo) ---
+const elements = [
+  {symbol:"H", name:"Hydrogen", number:1, config:[1]},
+  {symbol:"He", name:"Helium", number:2, config:[2]},
+  {symbol:"Li", name:"Lithium", number:3, config:[2,1]},
+  {symbol:"Be", name:"Beryllium", number:4, config:[2,2]},
+  {symbol:"B", name:"Boron", number:5, config:[2,3]},
+  {symbol:"C", name:"Carbon", number:6, config:[2,4]},
+  {symbol:"N", name:"Nitrogen", number:7, config:[2,5]},
+  {symbol:"O", name:"Oxygen", number:8, config:[2,6]},
+  {symbol:"F", name:"Fluorine", number:9, config:[2,7]},
+  {symbol:"Ne", name:"Neon", number:10, config:[2,8]},
+  {symbol:"Na", name:"Sodium", number:11, config:[2,8,1]},
+  {symbol:"Mg", name:"Magnesium", number:12, config:[2,8,2]},
+  {symbol:"Al", name:"Aluminum", number:13, config:[2,8,3]},
+  {symbol:"Si", name:"Silicon", number:14, config:[2,8,4]},
+  {symbol:"P", name:"Phosphorus", number:15, config:[2,8,5]},
+  {symbol:"S", name:"Sulfur", number:16, config:[2,8,6]},
+  {symbol:"Cl", name:"Chlorine", number:17, config:[2,8,7]},
+  {symbol:"Ar", name:"Argon", number:18, config:[2,8,8]},
+  {symbol:"K", name:"Potassium", number:19, config:[2,8,8,1]},
+  {symbol:"Ca", name:"Calcium", number:20, config:[2,8,8,2]}
 ];
-    /* -----------------------------
-   BUILD PERIODIC TABLE
------------------------------ */
+
+// --- Render periodic table ---
 const table = document.getElementById("table");
-const nameBox = document.getElementById("elementName");
-const canvas = document.getElementById("bohrCanvas");
-const ctx = canvas.getContext("2d");
-
-function buildTable(list) {
-    table.innerHTML = "";
-
-    list.forEach(el => {
-        const div = document.createElement("div");
-        div.className = "element";
-        div.innerHTML = `
-            <strong>${el.symbol}</strong><br>
-            ${el.number}
-        `;
-        div.onclick = () => selectElement(el);
-        table.appendChild(div);
-    });
-}
-
-/* -----------------------------
-   SEARCH FUNCTIONALITY
------------------------------ */
-const searchInput = document.getElementById("searchInput");
-
-searchInput.addEventListener("input", () => {
-    const q = searchInput.value.toLowerCase();
-
-    const filtered = elements.filter(el =>
-        el.name.toLowerCase().includes(q) ||
-        el.symbol.toLowerCase().includes(q) ||
-        String(el.number).includes(q)
-    );
-
-    buildTable(filtered);
+elements.forEach(el => {
+  const div = document.createElement("div");
+  div.className = "element";
+  div.innerHTML = `<strong>${el.symbol}</strong><br>${el.number}`;
+  div.onclick = () => showElement(el);
+  table.appendChild(div);
 });
 
-/* -----------------------------
-   DRAW BOHR MODEL
------------------------------ */
-function drawBohr(electrons) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+// --- Show element info ---
+function showElement(el) {
+  document.getElementById("element-name").textContent = el.name;
+  document.getElementById("element-symbol").textContent = "Symbol: " + el.symbol;
+  document.getElementById("element-number").textContent = "Atomic Number: " + el.number;
+  document.getElementById("element-config").textContent =
+    "Electron Configuration (Bohr): " + el.config.join(", ");
 
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
+  drawBohrModel(el.config);
+}
 
-    // Draw nucleus
+// --- Draw Bohr Model ---
+function drawBohrModel(shells) {
+  const canvas = document.getElementById("bohr-canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,400,400);
+
+  const centerX = 200;
+  const centerY = 200;
+
+  // Draw nucleus
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, 20, 0, Math.PI*2);
+  ctx.fillStyle = "#ff6666";
+  ctx.fill();
+
+  // Draw shells + electrons
+  shells.forEach((count, i) => {
+    const radius = 60 + i * 40;
+
+    // Shell circle
     ctx.beginPath();
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-    ctx.fillStyle = "#444";
-    ctx.fill();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI*2);
+    ctx.strokeStyle = "#333";
+    ctx.stroke();
 
-    // Draw shells
-    electrons.forEach((count, shellIndex) => {
-        const radius = 60 + shellIndex * 40;
+    // Electrons
+    for (let e = 0; e < count; e++) {
+      const angle = (Math.PI * 2 / count) * e;
+      const x = centerX + radius * Math.cos(angle);
+      const y = centerY + radius * Math.sin(angle);
 
-        // Shell circle
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = "#888";
-        ctx.stroke();
-
-        // Electrons
-        for (let i = 0; i < count; i++) {
-            const angle = (i / count) * Math.PI * 2;
-            const ex = cx + radius * Math.cos(angle);
-            const ey = cy + radius * Math.sin(angle);
-
-            ctx.beginPath();
-            ctx.arc(ex, ey, 6, 0, Math.PI * 2);
-            ctx.fillStyle = "#00f";
-            ctx.fill();
-        }
-    });
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI*2);
+      ctx.fillStyle = "#3399ff";
+      ctx.fill();
+    }
+  });
 }
-
-/* -----------------------------
-   ELEMENT CLICK HANDLER
------------------------------ */
-function selectElement(el) {
-    nameBox.textContent = `${el.name} (${el.symbol}) — Atomic #${el.number}`;
-    drawBohr(el.electrons);
-}
-
-/* -----------------------------
-   INITIAL TABLE BUILD
------------------------------ */
-buildTable(elements);
-
 </script>
+
 </body>
 </html>
