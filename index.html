@@ -96,7 +96,8 @@
 // ---------------------------
 // FULL ELEMENT DATA (118)
 // ---------------------------
-const elements = [
+const table = document.getElementById("table");
+    const elements = [
     {symbol:"H", name:"Hydrogen", number:1, electrons:[1], type:"nonmetal"},
     {symbol:"He", name:"Helium", number:2, electrons:[2], type:"noble"},
 
@@ -237,7 +238,7 @@ const elements = [
 // ---------------------------
 // BUILD PERIODIC TABLE
 ----------------------------
-const table = document.getElementById("table");
+
 
 function buildTable(list) {
     table.innerHTML = "";
