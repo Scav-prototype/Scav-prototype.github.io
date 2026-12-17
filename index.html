@@ -2,102 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Interactive Periodic Table with Bohr Models</title>
-
+<title>Interactive Periodic Table</title>
 <style>
     body {
-        font-family: Arial, sans-serif;
         margin: 0;
+        font-family: Arial, sans-serif;
         display: flex;
         height: 100vh;
-    }
-
-    #leftPanel {
-        width: 65%;
-        display: flex;
-        flex-direction: column;
         background: #f0f0f0;
     }
 
-    #searchBar {
+    #leftPanel {
+        width: 60%;
         padding: 10px;
-        background: #ddd;
-        border-bottom: 2px solid #bbb;
+        overflow-y: auto;
+    }
+
+    #searchBar {
+        margin-bottom: 10px;
     }
 
     #searchInput {
-        width: 98%;
-        padding: 8px;
-        font-size: 16px;
+        width: 100%;
+        padding: 10px;
+        font-size: 18px;
     }
 
     #table {
-        flex: 1;
         display: grid;
-        grid-template-columns: repeat(18, 1fr);
-        gap: 4px;
-        padding: 10px;
-        overflow-y: scroll;
+        grid-template-columns: repeat(18, 50px);
+        gap: 5px;
     }
 
     .element {
-        background: white;
+        padding: 5px;
+        background: #fff;
         border: 1px solid #ccc;
-        padding: 6px;
         text-align: center;
         cursor: pointer;
-        transition: 0.2s;
-        font-size: 12px;
+        font-size: 14px;
     }
-
-    .element:hover {
-        background: #d0e8ff;
-    }
-
-    /* Color coding */
-    .metal { background: #ffd1d1; }
-    .nonmetal { background: #d1ffd8; }
-    .noble { background: #d1e0ff; }
 
     #info {
-        width: 35%;
+        width: 40%;
         padding: 20px;
         background: #ffffff;
         border-left: 2px solid #ccc;
     }
 
     #bohrCanvas {
-        border: 1px solid #ccc;
+        width: 100%;
+        height: 400px;
         background: #fafafa;
-        margin-top: 20px;
-    }
-
-    h2 {
-        margin-top: 0;
+        border: 1px solid #ccc;
     }
 </style>
+<link rel="icon" href="data:,">
 </head>
+
 <body>
 
 <div id="leftPanel">
     <div id="searchBar">
-        <input id="searchInput" type="text" placeholder="Search by name, symbol, or atomic number…">
+        <input id="searchInput" type="text" placeholder="Search elements...">
     </div>
     <div id="table"></div>
 </div>
 
 <div id="info">
-    <h2>Select an element</h2>
-    <p id="details">Click an element to see its Bohr model.</p>
-    <canvas id="bohrCanvas" width="350" height="350"></canvas>
+    <h2 id="elementName">Select an element</h2>
+    <canvas id="bohrCanvas" width="400" height="400"></canvas>
 </div>
 
 <script>
-// ---------------------------
-// FULL ELEMENT DATA (118)
-// ---------------------------
-const table = document.getElementById("table");
-    const elements = [
+   const elements = [
     {symbol:"H", name:"Hydrogen", number:1, electrons:[1], type:"nonmetal"},
     {symbol:"He", name:"Helium", number:2, electrons:[2], type:"noble"},
 
@@ -234,90 +212,98 @@ const table = document.getElementById("table");
     {symbol:"Ts", name:"Tennessine", number:117, electrons:[2,8,18,32,32,18,7], type:"halogen"},
     {symbol:"Og", name:"Oganesson", number:118, electrons:[2,8,18,32,32,18,8], type:"noble"}
 ];
-
-// ---------------------------
-// BUILD PERIODIC TABLE
-----------------------------
-
+    /* -----------------------------
+   BUILD PERIODIC TABLE
+----------------------------- */
+const table = document.getElementById("table");
+const nameBox = document.getElementById("elementName");
+const canvas = document.getElementById("bohrCanvas");
+const ctx = canvas.getContext("2d");
 
 function buildTable(list) {
     table.innerHTML = "";
+
     list.forEach(el => {
         const div = document.createElement("div");
-        div.className = "element " + el.type;
-        div.innerHTML = `<strong>${el.symbol}</strong><br>${el.number}`;
-        div.onclick = () => showElement(el);
+        div.className = "element";
+        div.innerHTML = `
+            <strong>${el.symbol}</strong><br>
+            ${el.number}
+        `;
+        div.onclick = () => selectElement(el);
         table.appendChild(div);
     });
 }
 
-buildTable(elements);
+/* -----------------------------
+   SEARCH FUNCTIONALITY
+----------------------------- */
+const searchInput = document.getElementById("searchInput");
 
-// ---------------------------
-// SEARCH FUNCTION
-// ---------------------------
-document.getElementById("searchInput").addEventListener("input", function() {
-    const q = this.value.toLowerCase();
+searchInput.addEventListener("input", () => {
+    const q = searchInput.value.toLowerCase();
+
     const filtered = elements.filter(el =>
         el.name.toLowerCase().includes(q) ||
         el.symbol.toLowerCase().includes(q) ||
-        (""+el.number).includes(q)
+        String(el.number).includes(q)
     );
+
     buildTable(filtered);
 });
 
-// ---------------------------
-// SHOW ELEMENT INFO + BOHR MODEL
-// ---------------------------
-function showElement(el) {
-    document.getElementById("details").innerHTML = `
-        <strong>${el.name}</strong><br>
-        Symbol: ${el.symbol}<br>
-        Atomic Number: ${el.number}<br>
-        Electron Configuration: ${el.electrons.join(", ")}
-    `;
-    drawBohr(el.electrons);
-}
+/* -----------------------------
+   DRAW BOHR MODEL
+----------------------------- */
+function drawBohr(electrons) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-// ---------------------------
-// DRAW BOHR MODEL
-// ---------------------------
-function drawBohr(shells) {
-    const canvas = document.getElementById("bohrCanvas");
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
 
-    const centerX = canvas.width/2;
-    const centerY = canvas.height/2;
-
-    // Nucleus
+    // Draw nucleus
     ctx.beginPath();
-    ctx.arc(centerX, centerY, 20, 0, Math.PI*2);
-    ctx.fillStyle = "#ff6666";
+    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+    ctx.fillStyle = "#444";
     ctx.fill();
 
-    // Shells + electrons
-    shells.forEach((count, i) => {
-        const radius = 60 + i*40;
+    // Draw shells
+    electrons.forEach((count, shellIndex) => {
+        const radius = 60 + shellIndex * 40;
 
+        // Shell circle
         ctx.beginPath();
-        ctx.arc(centerX, centerY, radius, 0, Math.PI*2);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.strokeStyle = "#888";
         ctx.stroke();
 
-        for (let e = 0; e < count; e++) {
-            const angle = (Math.PI*2 / count) * e;
-            const x = centerX + radius * Math.cos(angle);
-            const y = centerY + radius * Math.sin(angle);
+        // Electrons
+        for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2;
+            const ex = cx + radius * Math.cos(angle);
+            const ey = cy + radius * Math.sin(angle);
 
             ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI*2);
-            ctx.fillStyle = "#3399ff";
+            ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+            ctx.fillStyle = "#00f";
             ctx.fill();
         }
     });
 }
-</script>
 
+/* -----------------------------
+   ELEMENT CLICK HANDLER
+----------------------------- */
+function selectElement(el) {
+    nameBox.textContent = `${el.name} (${el.symbol}) — Atomic #${el.number}`;
+    drawBohr(el.electrons);
+}
+
+/* -----------------------------
+   INITIAL TABLE BUILD
+----------------------------- */
+buildTable(elements);
+
+</script>
 </body>
 </html>
